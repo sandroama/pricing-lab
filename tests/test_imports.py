@@ -3,12 +3,12 @@
 
 def test_pricelab_imports():
     import pricelab  # noqa: F401
-    from pricelab.simulation import MarketplaceSimulator, MarketplaceConfig  # noqa: F401
     from pricelab.estimators import naive_ab_ate, switchback_ate  # noqa: F401
     from pricelab.evaluation import (  # noqa: F401
         run_phase1_naive_ab,
         run_phase2_switchback_vs_naive,
     )
+    from pricelab.simulation import MarketplaceConfig, MarketplaceSimulator  # noqa: F401
 
 
 def test_api_module_loads():

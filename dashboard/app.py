@@ -691,7 +691,7 @@ with tab_demo:
                     "One row per estimator. `covers_truth` is true when the "
                     "95% CI contains the true ATE."
                 )
-        except Exception as exc:  # pragma: no cover - defensive UI guard
+        except Exception as exc:  # noqa: BLE001 - keep the interactive UI running on estimator errors
             st.error(
                 "Could not complete this run — try a different configuration "
                 "(for example, ensure the block size divides the horizon "

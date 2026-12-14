@@ -237,21 +237,27 @@ def main() -> int:
     md = [
         "# Phase 3b — sub-day switchback: stratification vs the aliasing spike",
         "",
-        f"**Synthetic, deterministic, CPU-only.** {len(SEEDS)} seeds, heavy "
-        f"spillover ({SPILLOVER}), 4-week horizon, 8 zones. Pre-registered "
-        "falsifiable claim: *hour-of-day stratification removes the "
-        "`block_hours=4` aliasing spike* (NEXT_STEPS milestone candidate 1).",
+        (
+            f"**Synthetic, deterministic, CPU-only.** {len(SEEDS)} seeds, heavy "
+            f"spillover ({SPILLOVER}), 4-week horizon, 8 zones. Pre-registered "
+            "falsifiable claim: *hour-of-day stratification removes the "
+            "`block_hours=4` aliasing spike* (NEXT_STEPS milestone candidate 1)."
+        ),
         "",
-        "| Arm | Randomization | Block h | Estimator | Mean bias | RMSE | "
-        "Mean SE | Coverage | Mean \\|diurnal gap\\| |",
+        (
+            "| Arm | Randomization | Block h | Estimator | Mean bias | RMSE | "
+            "Mean SE | Coverage | Mean \\|diurnal gap\\| |"
+        ),
         "|---|---|---:|---|---:|---:|---:|---:|---:|",
         *[fmt(arm) for arm, *_ in ARMS],
         "",
-        "The last column is the per-seed |mean diurnal exposure of T − of C|; "
-        "0 means treatment saw exactly the same demand pattern as control. "
-        "`mean |bias| %` (in the JSON) is inflated by seeds whose true ATE is "
-        "near zero (the per-seed elasticity draw can make the truth small or "
-        "negative), so RMSE and coverage are the headline metrics here.",
+        (
+            "The last column is the per-seed |mean diurnal exposure of T − of C|; "
+            "0 means treatment saw exactly the same demand pattern as control. "
+            "`mean |bias| %` (in the JSON) is inflated by seeds whose true ATE is "
+            "near zero (the per-seed elasticity draw can make the truth small or "
+            "negative), so RMSE and coverage are the headline metrics here."
+        ),
         "",
         "## Verdict",
         "",
@@ -259,25 +265,33 @@ def main() -> int:
         "",
         "## Reading the table",
         "",
-        "- **Alternating 4h + Hájek** reproduces Phase 3's spike "
-        "distributionally: the strict T/C/T/C schedule locks treatment to a "
-        "fixed diurnal phase — the exposure gap is identical in every seed "
-        "(the random start only flips its sign) — so coverage collapses and "
-        "RMSE is two orders of magnitude above the daily-block anchor.",
-        "- **Alternating 4h + adjustment** is not a fix at all: with treatment "
-        "a deterministic function of hour-of-day, hour fixed effects are "
-        "collinear with treatment and the estimator correctly refuses to "
-        "return a number. Regression adjustment cannot repair a confounded "
-        "assignment schedule.",
-        "- **Randomizing the schedule (iid or stratified-daily) removes the "
-        "systematic aliasing** — the Hájek point estimate becomes unbiased "
-        "and its CI covers — but sub-day block means still ride the diurnal "
-        "wave, so the Hájek SE is enormous (~30x the anchor): unbiased but "
-        "useless for decisions.",
-        "- **Randomized schedule + hour/zone adjustment** (now identified, "
-        "because treated hours vary across days) restores anchor-level RMSE, "
-        "SE, and coverage. The stratified-daily variant is the pre-registered "
-        "fix; iid lands close behind it.",
+        (
+            "- **Alternating 4h + Hájek** reproduces Phase 3's spike "
+            "distributionally: the strict T/C/T/C schedule locks treatment to a "
+            "fixed diurnal phase — the exposure gap is identical in every seed "
+            "(the random start only flips its sign) — so coverage collapses and "
+            "RMSE is two orders of magnitude above the daily-block anchor."
+        ),
+        (
+            "- **Alternating 4h + adjustment** is not a fix at all: with treatment "
+            "a deterministic function of hour-of-day, hour fixed effects are "
+            "collinear with treatment and the estimator correctly refuses to "
+            "return a number. Regression adjustment cannot repair a confounded "
+            "assignment schedule."
+        ),
+        (
+            "- **Randomizing the schedule (iid or stratified-daily) removes the "
+            "systematic aliasing** — the Hájek point estimate becomes unbiased "
+            "and its CI covers — but sub-day block means still ride the diurnal "
+            "wave, so the Hájek SE is enormous (~30x the anchor): unbiased but "
+            "useless for decisions."
+        ),
+        (
+            "- **Randomized schedule + hour/zone adjustment** (now identified, "
+            "because treated hours vary across days) restores anchor-level RMSE, "
+            "SE, and coverage. The stratified-daily variant is the pre-registered "
+            "fix; iid lands close behind it."
+        ),
         "",
         "Regenerate: `make phase3b` (deterministic, CPU, ~1 min).",
         "",

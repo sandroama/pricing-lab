@@ -143,9 +143,7 @@ def test_true_ate_is_stable_across_resample_counts():
     SE of ~4.8 and moved by several units between resample counts — that is
     what depressed Phase-2b's measured CI coverage to ~50%. This test fails
     under that implementation and passes under the paired one."""
-    cfg = MarketplaceConfig(
-        n_zones=8, n_time_buckets=24 * 28, spillover_strength=0.70, seed=200
-    )
+    cfg = MarketplaceConfig(n_zones=8, n_time_buckets=24 * 28, spillover_strength=0.70, seed=200)
     sim = MarketplaceSimulator(cfg)
     truth_lo = sim._compute_true_ate(n_noise_resamples=8)
     truth_hi = sim._compute_true_ate(n_noise_resamples=64)

@@ -43,7 +43,7 @@ class MarketplaceConfig:
     """All knobs of the synthetic marketplace DGP."""
 
     n_zones: int = 8
-    n_time_buckets: int = 168          # one week of hourly buckets
+    n_time_buckets: int = 168  # one week of hourly buckets
     base_demand: float = 100.0
     # Per-zone elasticity. -2.0 = elastic, -0.4 = inelastic.
     # The DGP regenerates `n_zones` values from this seed band if not provided.
@@ -84,7 +84,7 @@ class SimulationLog:
     """Long-format event log + the true ground-truth ATE for evaluation."""
 
     df: pd.DataFrame
-    true_ate_revenue: float          # ground-truth ATE on revenue per cell
+    true_ate_revenue: float  # ground-truth ATE on revenue per cell
     config: MarketplaceConfig
 
     def head(self, n: int = 5) -> pd.DataFrame:
@@ -202,7 +202,9 @@ class MarketplaceSimulator:
         else:
             raise ValueError(f"unknown switchback_randomization: {mode!r}")
         per_time = np.repeat(per_block, block)[: self.cfg.n_time_buckets]
-        return np.broadcast_to(per_time[:, None], (self.cfg.n_time_buckets, self.cfg.n_zones)).copy()
+        return np.broadcast_to(
+            per_time[:, None], (self.cfg.n_time_buckets, self.cfg.n_zones)
+        ).copy()
 
     # ── main rollout ────────────────────────────────────────────────────────
 
@@ -307,7 +309,7 @@ class MarketplaceSimulator:
         for s in range(n_noise_resamples):
             rng = np.random.default_rng(cfg.seed + 1000 + s)
             noise = np.exp(rng.normal(0.0, cfg.noise_sigma, size=shape))
-            demand_c = np.maximum(0.0, base * noise)                    # control price
+            demand_c = np.maximum(0.0, base * noise)  # control price
             demand_t = np.maximum(0.0, base * ratio_t[None, :] * noise)  # treatment price
             rev_c = np.minimum(demand_c, capacity) * cfg.price_control
             rev_t = np.minimum(demand_t, capacity) * cfg.price_treatment
@@ -357,7 +359,7 @@ def simulate_continuous_price(
     rng = np.random.default_rng(cfg.seed + 500_000)  # separate stream from binary sim
 
     n_t, n_z = cfg.n_time_buckets, cfg.n_zones
-    diurnal = sim._diurnal                       # (n_t,), mean 1
+    diurnal = sim._diurnal  # (n_t,), mean 1
     if np.any(diurnal <= 0):
         # log(diurnal) below would silently fill log-quantity with NaN.
         raise ValueError(
@@ -365,8 +367,8 @@ def simulate_continuous_price(
             f"diurnal_amplitude={cfg.diurnal_amplitude} drives it to "
             f"{float(diurnal.min()):.3f}. Lower diurnal_amplitude."
         )
-    elast = sim._elasticities                    # (n_z,)
-    zone_pop = rng.normal(0.0, 1.0, size=n_z)    # zone popularity (confounder)
+    elast = sim._elasticities  # (n_z,)
+    zone_pop = rng.normal(0.0, 1.0, size=n_z)  # zone popularity (confounder)
 
     z_diurnal = (diurnal - diurnal.mean()) / max(diurnal.std(), 1e-9)
     log_p_ref = np.log(cfg.price_control)
