@@ -1,22 +1,21 @@
 cff-version: 1.2.0
-title: "pricing-lab — Switchback Designs for Dynamic Pricing"
+title: "pricing-lab: Causal Inference for Marketplace Pricing"
 message: "If you use this software, please cite it as below."
 type: software
 authors:
   - family-names: Amaglobeli
     given-names: Sandro
-    affiliation: Northeastern University
+    affiliation: Stony Brook University
 date-released: 2026-05-12
 license: MIT
 url: "https://github.com/sandroama/pricing-lab"
 version: "0.1.0"
 abstract: >-
-  A causal-inference toolkit comparing naive A/B testing against switchback
-  randomization for dynamic pricing under spillover. Demonstrates that
-  switchback Hájek estimators keep bias bounded (constant 2.2%) across spillover
-  regimes while naive A/B bias scales monotonically from 14% (no spillover) to
-  82% (heavy spillover) — quantifying SUTVA violation in a setting practitioners
-  ignore.
+  A simulated two-sided marketplace with a known true effect, for measuring when pricing-
+  experiment analyses go wrong. Over 50 seeds, naive A/B testing under-estimated the effect
+  by 67% on average under heavy spillover, while a switchback design had a mean signed bias
+  of -0.4% (mean absolute error 2.1% per seed). Phases 1 to 5 are synthetic; Phase 6 uses
+  public Citi Bike data.
 keywords:
   - causal inference
   - switchback experiments

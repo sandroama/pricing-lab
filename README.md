@@ -2,7 +2,7 @@
 
 # pricing-lab
 
-### Causal-first dynamic pricing — proving naive A/B testing is secretly broken under spillover, and switchback design fixes it.
+### A simulated marketplace with a known true effect, for measuring when pricing-experiment analyses go wrong and what repairs them.
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -19,40 +19,38 @@
 
 ## Headline results
 
-**Same data-generating process. Same sample size. No model training.** Under heavy network spillover, naive A/B difference-in-means recovers only **17.5% of the true ATE**; a switchback Hájek design recovers it within **3.9%**.
+Pricing-Lab is a simulated two-sided marketplace (8 zones, 672 hourly buckets, 5,376 cells per run) whose true treatment effect is known by construction, so every bias figure below is measured against that truth. Phases 1 to 5 are synthetic: the results describe this simulator, not any real marketplace. Phase 6 uses public Citi Bike trip data.
 
-| Spillover strength | Naive A/B bias | Switchback Hájek bias | Gap |
-|---|---:|---:|---:|
-| 0.00 (none) | 15.9% | 3.9% | **−12.0 pp** |
-| 0.15 | 32.1% | 3.9% | **−28.2 pp** |
-| 0.35 | 52.2% | 3.9% | **−48.3 pp** |
-| 0.50 | 66.0% | 3.9% | **−62.1 pp** |
-| 0.70 (heavy) | **82.5%** | **3.9%** | **−78.6 pp** |
+**Spillover, 50 seeds (500 to 549), synthetic.** The quantity measured is the mean signed bias of each estimator as a percentage of the true revenue effect, with a 95% t interval across seeds.
 
-> True ATE = **71.87** revenue/cell (paired potential-outcome truth under common random numbers, MC SE ≈ 0.12). At heavy spillover, naive A/B reports **12.57** (82.5% low) while switchback reports **69.06** (3.9% low). Naive bias scales **monotonically** with spillover — SUTVA violation made measurable — while switchback stays flat. All numbers are deterministic given `seed=42` and reproduce from `make phase1 && make phase2`. Per-row JSON: [`docs/results/phase2_switchback_vs_naive.json`](docs/results/phase2_switchback_vs_naive.json).
+| Spillover strength | Naive A/B mean bias | Switchback mean bias |
+|---|---:|---:|
+| 0.00 (none) | −0.2% [−6.3, +5.9] | −0.4% [−1.1, +0.4] |
+| 0.70 (heavy) | **−67.1%** [−73.3, −61.0] | **−0.4%** [−1.1, +0.4] |
+
+> True effect = **71.87** revenue per cell (paired potential-outcome difference under common random numbers, Monte Carlo error about 0.12). With no spillover, naive A/B difference-in-means is unbiased; at heavy spillover it under-estimates the effect by 67.1% on average. The switchback design (whole platform flipped every 24 hours) has a mean signed bias of −0.4% and a mean absolute error of 2.1% per seed. Its estimate is the same at every spillover level because all zones share one price inside a block, so the spillover term is zero by construction; this is a property of the simulator, not a general guarantee. The single-seed table in [`docs/results/phase2_switchback_vs_naive.json`](docs/results/phase2_switchback_vs_naive.json) (`seed=42`, `make phase1 && make phase2`) is one draw from this distribution, and its larger percentages should not be read as typical.
 
 **Phases 4–6 extend the same lab to continuous prices, heterogeneous segments, and real data:**
 
 | Phase | Setting | Measured headline | Raw results |
 |---|---|---|---|
-| **4 — Double ML** | Continuous price confounded by zone × hour (synthetic, 20 replicates) | Naive OLS gets the elasticity **sign wrong in 20/20 replicates** (mean bias +3.31); cross-fitted `LinearDML` mean bias **−0.003**, RMSE 0.027 | [`phase4_dml.json`](docs/results/phase4_dml.json) |
-| **5 — heterogeneous pricing** | Per-zone elasticity (`CausalForestDML`) → bounded revenue optimizer (synthetic, 20 replicates) | Segment-specific pricing recovers **+5.8% revenue** [95% CI +4.3%, +7.3%] over the best uniform price — matching the +6.0% oracle ceiling | [`phase5_hetero.json`](docs/results/phase5_hetero.json) |
-| **6 — real data** | 115,201 Citi Bike trips (JC, Sep 2024), walk-forward naive vs adjusted | Estimators **disagree by 0.53 min** (naive −1.61 vs adjusted −2.15 on e-bike trip duration) — real composition confounding, measured and explained | [`phase6_realdata.json`](docs/results/phase6_realdata.json) |
+| **4 — Double ML** | Continuous price confounded by zone × hour (synthetic, 20 replicates) | Naive OLS gets the elasticity **sign wrong in 20/20 replicates** (mean bias +3.31); cross-fitted `LinearDML` mean bias **−0.003**, RMSE 0.027. OLS with the same hour and zone controls does equally well (a tie, not a DML win) | [`phase4_dml.json`](docs/results/phase4_dml.json) |
+| **5 — heterogeneous pricing** | Per-zone elasticity (`CausalForestDML`) → bounded revenue optimizer (synthetic, 20 replicates) | Segment-specific pricing recovers **+5.8% revenue** [95% CI +4.3%, +7.3%] over the best uniform price, against a +6.0% oracle ceiling | [`phase5_hetero.json`](docs/results/phase5_hetero.json) |
+| **6 — real data** | 115,201 Citi Bike trips (JC, Sep 2024), walk-forward naive vs adjusted | Estimators **disagree by 0.53 min** (naive −1.61 vs adjusted −2.14 on e-bike trip duration), explained by rider composition. The adjusted number is an association, not a causal effect | [`phase6_realdata.json`](docs/results/phase6_realdata.json) |
 
-*This is a pure-CPU study — not hardware-blocked. Phases 1–5 are synthetic (labeled as such); Phase 6 is real public data. Every number above traces to a per-replicate JSON under [`docs/results/`](docs/results/).*
+*Pure-CPU study. Phases 1–5 are synthetic; Phase 6 is real public data. The Phase 4–6 numbers trace to per-replicate JSON under [`docs/results/`](docs/results/); the 50-seed spillover sweep and the 50-seed DML-vs-OLS comparison are not yet committed to this repository.*
 
 ### Why causal inference
 
-Every other skill in this portfolio — model training, serving, quantization —
-answers "*what does the data say?*". Pricing decisions need "*what happens if
-we intervene?*", and that question breaks the default tools: naive A/B is 82%
-wrong under spillover (Phase 2), naive OLS points the demand curve the wrong
+Most modeling work answers "*what does the data say?*". Pricing decisions need "*what happens if
+we intervene?*", and that question breaks the default tools: in this simulator naive A/B
+under-estimates the effect by 67% on average under heavy spillover (50 seeds), naive OLS points the demand curve the wrong
 way under confounded pricing (Phase 4), and on real Citi Bike data the
 walk-forward adjusted estimate comes out a third larger than the naive group
 comparison (Phase 6). The lab
-shows the failure *and* the repair — switchback designs, cross-fitted Double
-ML, heterogeneous effects feeding a constrained optimizer — with ground truth
-held by construction so every bias claim is measured, not asserted.
+shows each failure and a repair (switchback designs, adjustment for
+confounders, heterogeneous effects feeding a constrained optimizer), with
+ground truth held by construction so every bias claim is measured.
 
 ---
 
@@ -63,7 +61,7 @@ git clone https://github.com/sandroama/pricing-lab.git && cd pricing-lab
 python3.12 -m venv .venv && source .venv/bin/activate
 make install-dev
 make smoke      # ≤2s end-to-end: runs Phase 1 + Phase 2, asserts switchback beats naive
-make test       # 49 fast tests (estimators + reproducibility + phase 4–6 + dashboard + RI)
+make test       # fast tests (estimators, reproducibility, phases 4–6, dashboard, RI)
 ```
 
 Reproduce the headline table, then explore interactively:
@@ -140,12 +138,12 @@ The DGP is *the lab*. Its knobs (`spillover_strength`, `n_zones`, `switchback_bl
 
 ## What this project claims
 
-> **Headline (Phase 2, 4-week horizon, n=8 zones, 5,376 cells):** naive A/B
-> difference-in-means under-estimates the true revenue ATE **monotonically as
-> spillover grows — from 16% bias (no spillover) to 82% bias (heavy
-> spillover).** Switchback Hájek stays **constant at 3.9% bias** across the
-> same sweep. Same DGP. Same sample size. No model training. No econometrics
-> library required.
+> **Headline (synthetic, 4-week horizon, 8 zones, 5,376 cells, 50 seeds):**
+> naive A/B difference-in-means is unbiased without spillover (mean bias −0.2%)
+> and under-estimates the true revenue effect by 67.1% on average at heavy
+> spillover (0.70). The 24-hour switchback design has a mean signed bias of
+> −0.4% (mean absolute error 2.1% per seed) at every spillover level, which
+> holds by construction in this simulator.
 
 The reasoning: in a two-sided marketplace with network effects, raising price
 in zone A leaks demand into nearby zone B. SUTVA — the assumption underlying
@@ -155,19 +153,19 @@ cell and is captured by the estimator instead of biasing it.
 
 ---
 
-## Three pre-registered research questions
+## Three research questions
 
 - **RQ-P1.** Does the magnitude of naive A/B bias on revenue scale predictably
-  with spillover strength on the simulated marketplace? → **Yes, monotonically** (Phase 1 ✓).
+  with spillover strength on the simulated marketplace? → **Yes**: from −0.2% with no spillover to −67.1% at 0.70 (50 seeds).
 - **RQ-P2.** Does switchback Hájek bring the bias below 10% across the
-  spillover-strength sweep? → **Yes, constant 3.9%** (Phase 2 ✓).
+  spillover-strength sweep? → **Yes**: mean signed bias −0.4% over 50 seeds (mean absolute error 2.1%).
 - **RQ-P3.** What happens to switchback bias as the time-block size shrinks
   toward 1 hour (per-hour switching) — does it collapse back to naive A/B? →
   **Measured (Phase 3): hypothesis falsified.** The curve is *non-monotone* — a
-  diurnal-aliasing spike at `block_hours=4` (359% bias), not a graceful collapse
+  diurnal-aliasing failure at `block_hours=4` (359% bias in a single-seed sweep; over 50 seeds, RMSE 261 and 0% interval coverage), not a graceful collapse
   ([`phase3_block_size.md`](docs/results/phase3_block_size.md)).
 
-See [`docs/research_questions.md`](docs/research_questions.md) for full pre-registration.
+See [`docs/research_questions.md`](docs/research_questions.md) for the full questions.
 
 ---
 
@@ -183,7 +181,7 @@ See [`docs/research_questions.md`](docs/research_questions.md) for full pre-regi
 
 **Caveat (published, not hidden):** the Hájek estimator clusters at the block
 level. With 4 weeks of data and 24-hour blocks, that's only 28 blocks — so the
-estimator is **unbiased but underpowered** (SE ≈ 2.0 on a true ATE ≈ 70). A
+estimator is **unbiased but underpowered** (SE ≈ 2.0 on a true effect of 71.87). A
 real deployment would want 8+ weeks or a regression-adjusted estimator that
 exploits the larger cell-level sample. Full discussion in the
 [**evaluation report**](docs/EVALUATION_REPORT.md).
@@ -205,7 +203,7 @@ pricing-lab/
 ├── dashboard/app.py                 # Streamlit demo (Live demo · Sweep · Phases 4–6 · Methodology · About)
 ├── hf_space/                        # Hugging Face Spaces entry point (re-exports dashboard/app.py)
 ├── scripts/                         # smoke + phase runners → docs/results/*.json
-├── tests/                           # pytest (49 fast tests)
+├── tests/                           # pytest (fast tests)
 └── docs/                            # architecture · EVALUATION_REPORT · USAGE · API · DEVELOPMENT
 ```
 
@@ -218,21 +216,12 @@ drop-in. Details: [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
-## Why this project exists in the portfolio
+## Why this project
 
-The other portfolio projects (`finops-agent`, `sceneiq`, `graphrag-citations`,
-`turbokv-thesis`) are built on the identity *"efficient, grounded, multimodal AI
-systems for financial and enterprise intelligence."* This project adds the
-missing leg: **causal-first marketplace experimentation**.
-
-It targets the JDs that wanted causal inference + A/B testing + uplift modeling:
-**Metropolis** (centerpiece), **Amazon Robotics** (digital-twin
-counterfactuals), **Spotify** (uplift in personalization), **Two Sigma**
-(alt-data + walk-forward).
-
-The angle: most pricing portfolios show "I built a forecaster." This one shows
-"**I know why the forecaster's pricing recommendation is wrong**, and I have a
-credible design that fixes it."
+Pricing experiments in a marketplace break the usual A/B assumption: a price change in one zone moves riders and
+drivers in its neighbours, so the control group is not untouched. This repo measures how large that bias gets
+against a simulator whose true effect is known, and which designs and estimators (switchback randomization,
+double machine learning) repair it.
 
 ---
 
@@ -241,11 +230,11 @@ credible design that fixes it."
 - **Phase 3** (measured ✓, `make phase3`) — swept
   `switchback_block_hours ∈ {1, 2, 4, 8, 24}` at heavy spillover. **Finding
   overturned the hypothesis:** bias vs. block size is *non-monotone* — a diurnal
-  **aliasing spike at `block_hours=4` (359% bias)** while neighbouring block
-  sizes stay within ~5% of the truth. Reported honestly in
+  **aliasing spike at `block_hours=4` (359% bias on one seed)** while neighbouring block
+  sizes stayed close to the truth on that seed. Reported honestly in
   [`docs/results/phase3_block_size.md`](docs/results/phase3_block_size.md); the
-  practical lesson is that sub-day blocks need hour-of-day stratification, and a
-  full-cycle 24h block is both unbiased and tightest-SE.
+  practical lesson is that sub-day blocks need hour-of-day stratification, and on
+  that single seed the full-cycle 24h block was both unbiased and tightest-SE.
 - **Phase 3b** (measured ✓, `make phase3b`) — the fix the aliasing spike calls
   for, tested as a falsifiable claim over 50 seeds. Strict-alternation 4h
   blocks: RMSE 261, **0% CI coverage**, and hour-of-day regression adjustment
@@ -260,11 +249,11 @@ credible design that fixes it."
 - **Phase 4** (measured ✓, `make phase4`) — continuous-price DGP with
   zone × hour confounded pricing. Naive OLS estimated a **positive** elasticity
   in 20/20 replicates (mean bias +3.31); cross-fitted `EconML.LinearDML` mean
-  bias −0.003, RMSE 0.027
+  bias −0.003, RMSE 0.027 over these 20 replicates (RMSE 0.030 over 50 seeds)
   ([`docs/results/phase4_dml.md`](docs/results/phase4_dml.md)).
 - **Phase 5** (measured ✓, `make phase5`) — `CausalForestDML` per-zone
   elasticities → bounded scipy revenue optimizer. Segment-specific pricing
-  +5.8% revenue [CI +4.3%, +7.3%] vs best uniform, ~at the oracle ceiling
+  +5.8% revenue [CI +4.3%, +7.3%] vs best uniform, against a +6.0% oracle ceiling
   ([`docs/results/phase5_hetero.md`](docs/results/phase5_hetero.md)).
 - **Phase 6** (measured ✓, `make phase6`) — real Citi Bike data (JC, Sep 2024,
   115k trips), walk-forward naive vs adjusted on the e-bike duration effect:
