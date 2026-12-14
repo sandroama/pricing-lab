@@ -38,7 +38,7 @@ Pricing-Lab is a simulated two-sided marketplace (8 zones, 672 hourly buckets, 5
 | **5 — heterogeneous pricing** | Per-zone elasticity (`CausalForestDML`) → bounded revenue optimizer (synthetic, 20 replicates) | Segment-specific pricing recovers **+5.8% revenue** [95% CI +4.3%, +7.3%] over the best uniform price, against a +6.0% oracle ceiling | [`phase5_hetero.json`](docs/results/phase5_hetero.json) |
 | **6 — real data** | 115,201 Citi Bike trips (JC, Sep 2024), walk-forward naive vs adjusted | Estimators **disagree by 0.53 min** (naive −1.61 vs adjusted −2.14 on e-bike trip duration), explained by rider composition. The adjusted number is an association, not a causal effect | [`phase6_realdata.json`](docs/results/phase6_realdata.json) |
 
-*Pure-CPU study. Phases 1–5 are synthetic; Phase 6 is real public data. The Phase 4–6 numbers trace to per-replicate JSON under [`docs/results/`](docs/results/); the 50-seed spillover sweep and the 50-seed DML-vs-OLS comparison are not yet committed to this repository.*
+*Pure-CPU study. Phases 1–5 are synthetic; Phase 6 is real public data. The Phase 4–6 numbers trace to per-replicate JSON under [`docs/results/`](docs/results/); see the [50-seed spillover sweep](docs/results/phase2b_seed_sweep.json) and [50-seed DML vs. OLS comparison](docs/results/phase4_dml_vs_ols.json).*
 
 ### Why causal inference
 
@@ -89,7 +89,7 @@ sidebar knobs (Live demo) or read **verbatim** from the committed
 | Tab | Reads | Shows |
 |---|---|---|
 | **Live demo** | — (computes live) | Naive vs switchback head-to-head on your own knobs |
-| **Phase-2 sweep** | `phase2_switchback_vs_naive.json` | Bias vs spillover strength, per-estimator lines |
+| **Phase-2 sweep** | `phase2b_seed_sweep.json` | Mean signed bias and 95% intervals over 50 seeds |
 | **Phase 2b — precision** | `phase2_regression_adjusted.json` | Cluster-aware SE, RMSE, coverage, and the measured negative precision result |
 | **Phase 4 — Double ML** | `phase4_dml.json` | Per-replicate OLS-vs-DML bias strip plot + bias summary table |
 | **Phase 5 — segment pricing** | `phase5_hetero.json` | Per-replicate uplift distribution vs oracle + policy comparison |
