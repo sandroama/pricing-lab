@@ -217,21 +217,12 @@ drop-in. Details: [`docs/architecture.md`](docs/architecture.md).
 
 ---
 
-## Why this project exists in the portfolio
+## Why this project
 
-The other portfolio projects (`finops-agent`, `sceneiq`, `graphrag-citations`,
-`turbokv-thesis`) are built on the identity *"efficient, grounded, multimodal AI
-systems for financial and enterprise intelligence."* This project adds the
-missing leg: **causal-first marketplace experimentation**.
-
-It targets the JDs that wanted causal inference + A/B testing + uplift modeling:
-**Metropolis** (centerpiece), **Amazon Robotics** (digital-twin
-counterfactuals), **Spotify** (uplift in personalization), **Two Sigma**
-(alt-data + walk-forward).
-
-The angle: most pricing portfolios show "I built a forecaster." This one shows
-"**I know why the forecaster's pricing recommendation is wrong**, and I have a
-credible design that fixes it."
+Pricing experiments in a marketplace break the usual A/B assumption: a price change in one zone moves riders and
+drivers in its neighbours, so the control group is not untouched. This repo measures how large that bias gets
+against a simulator whose true effect is known, and which designs and estimators (switchback randomization,
+double machine learning) repair it.
 
 ---
 
