@@ -42,8 +42,7 @@ Pricing-Lab is a simulated two-sided marketplace (8 zones, 672 hourly buckets, 5
 
 ### Why causal inference
 
-Every other skill in this portfolio — model training, serving, quantization —
-answers "*what does the data say?*". Pricing decisions need "*what happens if
+Most modeling work answers "*what does the data say?*". Pricing decisions need "*what happens if
 we intervene?*", and that question breaks the default tools: in this simulator naive A/B
 under-estimates the effect by 67% on average under heavy spillover (50 seeds), naive OLS points the demand curve the wrong
 way under confounded pricing (Phase 4), and on real Citi Bike data the
