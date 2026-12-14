@@ -12,9 +12,10 @@ url: "https://github.com/sandroama/pricing-lab"
 version: "0.1.0"
 abstract: >-
   A simulated two-sided marketplace with a known true effect, for measuring when pricing-
-  experiment analyses go wrong. Over 50 seeds, naive A/B testing was biased by about 67%
-  under heavy spillover, while a switchback design stayed within about 0.4%. Phases 1 to 5
-  are synthetic; Phase 6 uses public Citi Bike data.
+  experiment analyses go wrong. Over 50 seeds, naive A/B testing under-estimated the effect
+  by 67% on average under heavy spillover, while a switchback design had a mean signed bias
+  of -0.4% (mean absolute error 2.1% per seed). Phases 1 to 5 are synthetic; Phase 6 uses
+  public Citi Bike data.
 keywords:
   - causal inference
   - switchback experiments

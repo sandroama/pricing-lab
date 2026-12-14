@@ -231,10 +231,10 @@ double machine learning) repair it.
   `switchback_block_hours ∈ {1, 2, 4, 8, 24}` at heavy spillover. **Finding
   overturned the hypothesis:** bias vs. block size is *non-monotone* — a diurnal
   **aliasing spike at `block_hours=4` (359% bias on one seed)** while neighbouring block
-  sizes stay within ~5% of the truth. Reported honestly in
+  sizes stayed close to the truth on that seed. Reported honestly in
   [`docs/results/phase3_block_size.md`](docs/results/phase3_block_size.md); the
-  practical lesson is that sub-day blocks need hour-of-day stratification, and a
-  full-cycle 24h block is both unbiased and tightest-SE.
+  practical lesson is that sub-day blocks need hour-of-day stratification, and on
+  that single seed the full-cycle 24h block was both unbiased and tightest-SE.
 - **Phase 3b** (measured ✓, `make phase3b`) — the fix the aliasing spike calls
   for, tested as a falsifiable claim over 50 seeds. Strict-alternation 4h
   blocks: RMSE 261, **0% CI coverage**, and hour-of-day regression adjustment
@@ -249,7 +249,7 @@ double machine learning) repair it.
 - **Phase 4** (measured ✓, `make phase4`) — continuous-price DGP with
   zone × hour confounded pricing. Naive OLS estimated a **positive** elasticity
   in 20/20 replicates (mean bias +3.31); cross-fitted `EconML.LinearDML` mean
-  bias −0.003, RMSE 0.027
+  bias −0.003, RMSE 0.027 over these 20 replicates (RMSE 0.030 over 50 seeds)
   ([`docs/results/phase4_dml.md`](docs/results/phase4_dml.md)).
 - **Phase 5** (measured ✓, `make phase5`) — `CausalForestDML` per-zone
   elasticities → bounded scipy revenue optimizer. Segment-specific pricing
