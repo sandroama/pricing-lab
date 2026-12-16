@@ -42,8 +42,7 @@ SEED = 42
 def main() -> int:
     rows: list[dict] = []
     naive_row: dict | None = None
-    print("\n── Phase 3: switchback bias vs. block size "
-          f"(spillover={SPILLOVER_STRENGTH}, fixed)\n")
+    print(f"\n── Phase 3: switchback bias vs. block size (spillover={SPILLOVER_STRENGTH}, fixed)\n")
 
     for block in BLOCK_GRID:
         cfg = MarketplaceConfig(
@@ -58,21 +57,23 @@ def main() -> int:
         sb = next(r for r in as_rows if "switchback" in r["estimator"])
         naive = next(r for r in as_rows if "naive" in r["estimator"])
 
-        sb_row = {**sb, "switchback_block_hours": block,
-                  "spillover_strength": SPILLOVER_STRENGTH}
+        sb_row = {**sb, "switchback_block_hours": block, "spillover_strength": SPILLOVER_STRENGTH}
         rows.append(sb_row)
         # Naive A/B is block-insensitive (per-cell assignment), so it is
         # identical for every block; capture it once as the reference line.
         if naive_row is None:
-            naive_row = {**naive, "switchback_block_hours": None,
-                         "spillover_strength": SPILLOVER_STRENGTH}
+            naive_row = {
+                **naive,
+                "switchback_block_hours": None,
+                "spillover_strength": SPILLOVER_STRENGTH,
+            }
 
         print(
             f"  block_hours={block:>2}  "
             f"sb_point={sb['point_estimate']:>10.2f}  "
             f"sb_bias={sb['bias_pct'] * 100:>7.1f}%  "
             f"sb_SE={sb['standard_error']:>7.2f}  "
-            f"covers_truth={str(sb['covers_truth']):>5}"
+            f"covers_truth={sb['covers_truth']!s:>5}"
         )
 
     true_ate = cmp_.true_ate
@@ -106,11 +107,13 @@ def main() -> int:
 
     md = [
         "# Phase 3 — switchback block-size sensitivity (RQ-P3)\n",
-        f"Fixed regime: `spillover_strength={SPILLOVER_STRENGTH}`, "
-        f"`n_zones={N_ZONES}`, `n_time_buckets={N_TIME_BUCKETS}` (4 weeks), "
-        f"`seed={SEED}`. True ATE = **{true_ate:.2f}**. "
-        f"Naive A/B reference (block-insensitive) bias = "
-        f"**{naive_row['bias_pct'] * 100:.1f}%**.\n",
+        (
+            f"Fixed regime: `spillover_strength={SPILLOVER_STRENGTH}`, "
+            f"`n_zones={N_ZONES}`, `n_time_buckets={N_TIME_BUCKETS}` (4 weeks), "
+            f"`seed={SEED}`. True ATE = **{true_ate:.2f}**. "
+            f"Naive A/B reference (block-insensitive) bias = "
+            f"**{naive_row['bias_pct'] * 100:.1f}%**.\n"
+        ),
         "| Block hours | Switchback point | Bias % | SE | # blocks (T/C) | Covers truth |",
         "|---:|---:|---:|---:|---:|:--:|",
     ]
@@ -128,8 +131,10 @@ def main() -> int:
         "The pre-registered RQ-P3 hypothesis was that shrinking the block size",
         "would monotonically collapse switchback bias toward the naive A/B",
         "line. **The data falsifies that.** The bias-vs-block-size curve is",
-        f"**non-monotone**: the spike is at `block_hours={worst['switchback_block_hours']}` "
-        f"({worst['bias_pct'] * 100:.0f}% bias), while neighbouring block sizes",
+        (
+            f"**non-monotone**: the spike is at `block_hours={worst['switchback_block_hours']}` "
+            f"({worst['bias_pct'] * 100:.0f}% bias), while neighbouring block sizes"
+        ),
         "(1, 2, 8, 24) all stay within a few percent of the truth.",
         "",
         "### Why `block_hours=4` blows up — diurnal aliasing",

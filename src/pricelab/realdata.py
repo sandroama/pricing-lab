@@ -105,7 +105,9 @@ def naive_effect(df: pd.DataFrame) -> tuple[float, float]:
     return point, se
 
 
-def walk_forward_folds(df: pd.DataFrame, min_train_weeks: int = 1) -> list[tuple[int, pd.Index, pd.Index]]:
+def walk_forward_folds(
+    df: pd.DataFrame, min_train_weeks: int = 1
+) -> list[tuple[int, pd.Index, pd.Index]]:
     """Yield (week, train_idx, test_idx): train on all strictly-earlier weeks."""
     weeks = sorted(df["week"].unique())
     folds = []

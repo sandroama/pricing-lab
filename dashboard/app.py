@@ -8,7 +8,7 @@ Layout (top-to-bottom hierarchy):
   - Tabs:
       1. Live demo — set knobs in the sidebar, run a head-to-head, see the
          bias gap with explicit pass/fail labels (not color alone).
-      2. Phase-2 sweep — load the JSON written by run_phase2_switchback_compare.py.
+      2. Phase-2 sweep — show signed bias across the saved seeds.
       3. Phase 2b — cluster-aware regression-adjustment precision audit.
       4. Phase 4 — OLS vs Double ML per-replicate bias, from phase4_dml.json.
       5. Phase 5 — uplift distribution + policy comparison, from phase5_hetero.json.
@@ -505,58 +505,18 @@ st.markdown(
     "it. This app lets you reproduce that gap on a synthetic marketplace."
 )
 
-# Pull the headline straight from the committed Phase-2 sweep so the numbers
-# are never hardcoded. We surface the heaviest-spillover row, where the gap is
-# largest, alongside the true ATE.
-_p2 = load_results_json(str(RESULTS / "phase2_switchback_vs_naive.json"))
-if _p2:
-    _df_all = pd.DataFrame(_p2)
-    _heavy = _df_all["spillover_strength"].max()
-    _heavy_rows = _df_all[_df_all["spillover_strength"] == _heavy]
-    _naive = _heavy_rows[_heavy_rows["estimator"] == "naive_ab_diff_in_means"]
-    _sb = _heavy_rows[_heavy_rows["estimator"] == "switchback_hajek"]
-    if not _naive.empty and not _sb.empty:
-        _naive_row = _naive.iloc[0]
-        _sb_row = _sb.iloc[0]
-        _true_ate = float(_naive_row["true_ate"])
-        _naive_bias = float(_naive_row["bias_pct"]) * 100
-        _sb_bias = float(_sb_row["bias_pct"]) * 100
-
-        st.caption(
-            f"Headline result — heaviest spillover in the sweep "
-            f"(strength = {_heavy:.2f}), read live from "
-            f"`docs/results/phase2_switchback_vs_naive.json`."
-        )
-        h1, h2, h3, h4 = st.columns(4)
-        h1.metric(
-            "True ATE",
-            f"{_true_ate:.2f}",
-            help="Ground-truth revenue lift per cell from the spillover-free "
-            "Monte-Carlo. What an unbiased estimator should report.",
-        )
-        h2.metric(
-            "Naive A/B bias",
-            f"{_naive_bias:.1f}%",
-            help="How far the everyday difference-in-means falls below the "
-            "true ATE at heaviest spillover. Lower is better.",
-        )
-        h3.metric(
-            "Switchback bias",
-            f"{_sb_bias:.1f}%",
-            help="How far the switchback Hájek estimate falls from the true "
-            "ATE. Stays flat across the whole spillover sweep.",
-        )
-        h4.metric(
-            "Bias gap",
-            f"{_naive_bias - _sb_bias:.1f} pp",
-            help="Percentage-point reduction in bias from switching designs. The headline win.",
-        )
-else:
-    st.info(
-        "Headline numbers load from `docs/results/phase2_switchback_vs_naive.json`, "
-        "which isn't present yet. Run `make phase2` from the project root to "
-        "generate it, or use the **Live demo** tab below to compute a result now."
+# The saved percentages are already in percentage points.
+sweep = load_results_json(str(RESULTS / "phase2b_seed_sweep.json"))
+estimators = {"naive_ab_diff_in_means": "Naive A/B", "switchback_hajek": "Switchback (Hájek)"}
+cells = list(sweep["cells"].values()) if sweep else []
+if cells:
+    heavy = max(cells, key=lambda cell: cell["spillover_strength"])
+    st.caption(
+        f"Mean signed bias across {sweep['n_seeds']} seeds at spillover "
+        f"{heavy['spillover_strength']:.2f}. Negative values indicate underestimation."
     )
+    for column, (key, label) in zip(st.columns(2), estimators.items(), strict=True):
+        column.metric(label, f"{heavy[key]['mean_bias_pct']:+.1f}%")
 
 st.divider()
 
@@ -691,7 +651,7 @@ with tab_demo:
                     "One row per estimator. `covers_truth` is true when the "
                     "95% CI contains the true ATE."
                 )
-        except Exception as exc:  # pragma: no cover - defensive UI guard
+        except Exception as exc:  # noqa: BLE001 - keep the interactive UI running on estimator errors
             st.error(
                 "Could not complete this run — try a different configuration "
                 "(for example, ensure the block size divides the horizon "
@@ -702,70 +662,39 @@ with tab_demo:
 # ── Tab 2: Phase-2 sweep ──────────────────────────────────────────────────
 with tab_sweep:
     st.subheader("Phase 2 — bias as spillover strength grows")
-    st.caption(
-        "Pre-computed sweep over spillover strength at a fixed 4-week horizon. "
-        "Each line is one estimator's bias as a percentage of the true ATE; "
-        "lower is better."
-    )
-
-    p2_rows = load_results_json(str(RESULTS / "phase2_switchback_vs_naive.json"))
-    if p2_rows:
-        df = pd.DataFrame(p2_rows)
-        df["bias_pct_display"] = df["bias_pct"] * 100
-        # Friendlier series names than the raw estimator keys (labels, not
-        # color, carry the meaning — WCAG 1.4.1).
-        label_map = {
-            "naive_ab_diff_in_means": "Naive A/B (diff-in-means)",
-            "switchback_hajek": "Switchback (Hájek)",
-        }
-        df["Estimator"] = df["estimator"].map(label_map).fillna(df["estimator"])
-        pivot = df.pivot_table(
-            index="spillover_strength",
-            columns="Estimator",
-            values="bias_pct_display",
-            aggfunc="first",
+    if cells:
+        st.caption(
+            f"Each point averages {sweep['n_seeds']} simulations with fixed zone elasticities. "
+            "Zero means the estimate matches the true effect on average. "
+            "Switchback uses one price across zones, so spillover cancels in this simulator."
         )
+        rows = []
+        for cell in cells:
+            for key, label in estimators.items():
+                stats = cell[key]
+                rows.append(
+                    {
+                        "Spillover": cell["spillover_strength"],
+                        "Estimator": label,
+                        "Mean signed bias (%)": stats["mean_bias_pct"],
+                        "95% lower (%)": stats["ci95"][0],
+                        "95% upper (%)": stats["ci95"][1],
+                        "Mean absolute bias (%)": stats["mean_abs_bias_pct"],
+                    }
+                )
+        table = pd.DataFrame(rows)
         st.line_chart(
-            pivot,
+            table.pivot(index="Spillover", columns="Estimator", values="Mean signed bias (%)"),
             x_label="Spillover strength",
-            y_label="Bias (% of true ATE)",
+            y_label="Mean signed bias (% of true effect)",
         )
+        st.dataframe(table, hide_index=True)
         st.caption(
-            "Chart: bias (% of true ATE, y-axis) vs spillover strength "
-            "(x-axis), one line per estimator labelled in the legend. "
-            "Naive A/B bias climbs from ~14% to ~82% as spillover grows; "
-            "switchback stays flat near 2%. The two lines are also "
-            "distinguished by their legend labels, not color alone."
-        )
-
-        st.markdown("**Per-row results**")
-        st.dataframe(
-            df[
-                [
-                    "spillover_strength",
-                    "Estimator",
-                    "point_estimate",
-                    "bias",
-                    "bias_pct_display",
-                    "ci95_low",
-                    "ci95_high",
-                    "covers_truth",
-                ]
-            ].rename(columns={"bias_pct_display": "bias_%"}),
-            use_container_width=True,
-            hide_index=True,
-        )
-        st.caption(
-            "`bias_%` is absolute bias as a percentage of the true ATE. "
-            "`covers_truth` is true when the 95% CI contains the true ATE "
-            "(71.87). Source: `docs/results/phase2_switchback_vs_naive.json`."
+            "95% t-intervals for mean signed bias across seeds. Source: docs/results/phase2b_seed_sweep.json"
         )
     else:
         st.info(
-            "No sweep results found. Run `make phase2` from the project root to "
-            "generate `docs/results/phase2_switchback_vs_naive.json`, then "
-            "refresh this page. You can also reproduce a single point now on "
-            "the **Live demo** tab."
+            "Missing docs/results/phase2b_seed_sweep.json. The Live demo can run a single simulation."
         )
 
 # ── Tabs 3–6: precision audit + Phases 4 / 5 / 6 artifacts ────────────────

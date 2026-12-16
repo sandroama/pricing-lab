@@ -232,11 +232,13 @@ def main() -> int:
             [
                 "# Phase 2c — randomization-inference audit of the clustered CIs",
                 "",
-                "**Synthetic, deterministic, CPU-only.** 100 independent 4-week "
-                "switchback simulations (Phase-2b config: 28 daily blocks, 8 zones, "
-                "spillover 0.70). Cross-checks the analytic clustered intervals "
-                "against permutation inference on block means — no normality, no "
-                "variance estimator.",
+                (
+                    "**Synthetic, deterministic, CPU-only.** 100 independent 4-week "
+                    "switchback simulations (Phase-2b config: 28 daily blocks, 8 zones, "
+                    "spillover 0.70). Cross-checks the analytic clustered intervals "
+                    "against permutation inference on block means — no normality, no "
+                    "variance estimator."
+                ),
                 "",
                 "| Interval | Empirical coverage of the paired-CRN truth |",
                 "|---|---|",
@@ -244,19 +246,27 @@ def main() -> int:
                 f"| Regression-adjusted + CR1 t CI | {pct('adjusted_covers')} |",
                 f"| Hájek randomization CI (inversion, {N_PERM_HAJEK} perms) | {pct('ri_covers')} |",
                 "",
-                f"Randomization-CI width / Welch-CI width: mean "
-                f"{float(np.mean(width_ratios)):.3f}, median "
-                f"{float(np.median(width_ratios)):.3f}.",
+                (
+                    f"Randomization-CI width / Welch-CI width: mean "
+                    f"{float(np.mean(width_ratios)):.3f}, median "
+                    f"{float(np.median(width_ratios)):.3f}."
+                ),
                 "",
-                "**P-value calibration at the truth** (should be Uniform(0,1) if the "
-                "inference is exact):",
+                (
+                    "**P-value calibration at the truth** (should be Uniform(0,1) if the "
+                    "inference is exact):"
+                ),
                 "",
                 "| Estimator | KS statistic | KS p-value |",
                 "|---|---:|---:|",
-                f"| Hájek ({N_PERM_HAJEK} perms) | {float(ks_hajek.statistic):.3f} | "
-                f"{float(ks_hajek.pvalue):.3f} |",
-                f"| Regression-adjusted ({N_PERM_ADJUSTED} refit perms) | "
-                f"{float(ks_adj.statistic):.3f} | {float(ks_adj.pvalue):.3f} |",
+                (
+                    f"| Hájek ({N_PERM_HAJEK} perms) | {float(ks_hajek.statistic):.3f} | "
+                    f"{float(ks_hajek.pvalue):.3f} |"
+                ),
+                (
+                    f"| Regression-adjusted ({N_PERM_ADJUSTED} refit perms) | "
+                    f"{float(ks_adj.statistic):.3f} | {float(ks_adj.pvalue):.3f} |"
+                ),
                 "",
                 "## Interpretation",
                 "",
@@ -265,12 +275,14 @@ def main() -> int:
                 "broken interval; the paired common-random-numbers truth (MC SE "
                 "~0.12) resolved it. " + verdict,
                 "",
-                "**Scope caveat (stated, not hidden).** The deployed schedule is "
-                "strict alternation with a random start, whose exact randomization "
-                "distribution has only two support points. The permutation test "
-                "treats blocks as exchangeable — the standard super-population "
-                "reading — so this is a calibration audit under exchangeability, "
-                "not an exact design-based test of the alternation schedule.",
+                (
+                    "**Scope caveat (stated, not hidden).** The deployed schedule is "
+                    "strict alternation with a random start, whose exact randomization "
+                    "distribution has only two support points. The permutation test "
+                    "treats blocks as exchangeable — the standard super-population "
+                    "reading — so this is a calibration audit under exchangeability, "
+                    "not an exact design-based test of the alternation schedule."
+                ),
                 "",
                 "Regenerate: `make phase2-ri` (deterministic, CPU, ~10 min).",
                 "",

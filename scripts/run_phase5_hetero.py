@@ -63,8 +63,8 @@ def optimize_prices(
         ]
     )
     uni = optimize.minimize_scalar(
-        lambda p: -sum(
-            zone_revenue(p, scales[z], elasticities[z], p_ref) for z in range(len(scales))
+        lambda p: (
+            -sum(zone_revenue(p, scales[z], elasticities[z], p_ref) for z in range(len(scales)))
         ),
         bounds=PRICE_BAND,
         method="bounded",
@@ -181,35 +181,47 @@ def main() -> int:
 
     md = [
         "# Phase 5 — heterogeneous elasticity + revenue optimization (RQ-P5)\n",
-        f"**Synthetic** continuous-price DGP ({N_ZONES} zones with heterogeneous true "
-        f"elasticities, {N_TIME_BUCKETS} hourly buckets, {N_REPLICATES} replicates). "
-        "Per-zone elasticities estimated with `CausalForestDML`; a bounded scipy "
-        f"optimizer picks prices in [{PRICE_BAND[0]:.0f}, {PRICE_BAND[1]:.0f}] "
-        "(±30% band). Policies are chosen on *estimates* and scored on the *true* "
-        "expected-revenue surface.\n",
+        (
+            f"**Synthetic** continuous-price DGP ({N_ZONES} zones with heterogeneous true "
+            f"elasticities, {N_TIME_BUCKETS} hourly buckets, {N_REPLICATES} replicates). "
+            "Per-zone elasticities estimated with `CausalForestDML`; a bounded scipy "
+            f"optimizer picks prices in [{PRICE_BAND[0]:.0f}, {PRICE_BAND[1]:.0f}] "
+            "(±30% band). Policies are chosen on *estimates* and scored on the *true* "
+            "expected-revenue surface.\n"
+        ),
         "| Policy | Revenue uplift vs uniform | 95% t-CI |",
         "|---|---:|---:|",
-        f"| Segment-specific (estimated elasticities) | **{uplift.mean():+.2f}%** | "
-        f"[{up_lo:+.2f}%, {up_hi:+.2f}%] |",
-        f"| Oracle segment (true elasticities — ceiling) | {oracle.mean():+.2f}% | "
-        f"[{or_lo:+.2f}%, {or_hi:+.2f}%] |",
+        (
+            f"| Segment-specific (estimated elasticities) | **{uplift.mean():+.2f}%** | "
+            f"[{up_lo:+.2f}%, {up_hi:+.2f}%] |"
+        ),
+        (
+            f"| Oracle segment (true elasticities — ceiling) | {oracle.mean():+.2f}% | "
+            f"[{or_lo:+.2f}%, {or_hi:+.2f}%] |"
+        ),
         "",
         "## Verdict — measured",
         "",
-        f"Segment-specific pricing recovers **{uplift.mean():+.2f}%** revenue "
-        f"[95% CI {up_lo:+.2f}%, {up_hi:+.2f}%] over the best uniform price in this "
-        f"simulation (n={N_REPLICATES} replicates), essentially matching the oracle "
-        f"ceiling of {oracle.mean():+.2f}% — because CausalForestDML's per-zone "
-        f"elasticity MAE is only {mae:.3f} on this DGP.",
+        (
+            f"Segment-specific pricing recovers **{uplift.mean():+.2f}%** revenue "
+            f"[95% CI {up_lo:+.2f}%, {up_hi:+.2f}%] over the best uniform price in this "
+            f"simulation (n={N_REPLICATES} replicates), essentially matching the oracle "
+            f"ceiling of {oracle.mean():+.2f}% — because CausalForestDML's per-zone "
+            f"elasticity MAE is only {mae:.3f} on this DGP."
+        ),
         "",
-        "Honest caveats: **synthetic**; the uplift magnitude is a function of the "
-        "±30% price band and the elasticity spread knob — wider bands or wider "
-        "elasticity heterogeneity mechanically increase it. The transferable claim "
-        "is the *pipeline* (heterogeneous causal estimates → constrained optimizer "
-        "→ counterfactual scoring), not the specific percentage.",
+        (
+            "Honest caveats: **synthetic**; the uplift magnitude is a function of the "
+            "±30% price band and the elasticity spread knob — wider bands or wider "
+            "elasticity heterogeneity mechanically increase it. The transferable claim "
+            "is the *pipeline* (heterogeneous causal estimates → constrained optimizer "
+            "→ counterfactual scoring), not the specific percentage."
+        ),
         "",
-        "Per-replicate raw values: [`phase5_hetero.json`](phase5_hetero.json). "
-        "Regenerate: `make phase5` (CPU, deterministic, seconds).",
+        (
+            "Per-replicate raw values: [`phase5_hetero.json`](phase5_hetero.json). "
+            "Regenerate: `make phase5` (CPU, deterministic, seconds)."
+        ),
     ]
     (RESULTS / "phase5_hetero.md").write_text("\n".join(md) + "\n")
 

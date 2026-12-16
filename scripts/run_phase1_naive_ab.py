@@ -26,7 +26,7 @@ def main() -> int:
     for s in SPILLOVER_GRID:
         cfg = MarketplaceConfig(
             n_zones=8,
-            n_time_buckets=24 * 28,         # 4 weeks
+            n_time_buckets=24 * 28,  # 4 weeks
             spillover_strength=s,
             seed=42,
         )
@@ -45,9 +45,11 @@ def main() -> int:
     out_md = RESULTS / "phase1_naive_ab.md"
     out_json.write_text(json.dumps(rows, indent=2) + "\n")
 
-    md = ["# Phase 1 — naive A/B under spillover\n",
-          "| Spillover | Estimator | Point | True ATE | Bias | Bias % | Covers truth |",
-          "|---|---|---|---|---|---|---|"]
+    md = [
+        "# Phase 1 — naive A/B under spillover\n",
+        "| Spillover | Estimator | Point | True ATE | Bias | Bias % | Covers truth |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for r in rows:
         md.append(
             f"| {r['spillover_strength']:.2f} | `{r['estimator']}` | "

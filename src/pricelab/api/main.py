@@ -17,9 +17,9 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from pricelab import __version__
+from pricelab.estimators.ate import naive_ab_ate, switchback_ate
 from pricelab.evaluation.compare import run_phase2_switchback_vs_naive
 from pricelab.simulation.marketplace import MarketplaceConfig, MarketplaceSimulator
-from pricelab.estimators.ate import naive_ab_ate, switchback_ate
 
 app = FastAPI(
     title="pricing-lab",
@@ -118,7 +118,7 @@ def simulate(req: SimulateRequest) -> SimulateResponse:
         raise HTTPException(status_code=422, detail=f"unknown design: {req.design}")
     log = sim.simulate(design=req.design)  # type: ignore[arg-type]
     return SimulateResponse(
-        n_rows=int(len(log.df)),
+        n_rows=len(log.df),
         true_ate_revenue=float(log.true_ate_revenue),
         cfg=cfg.__dict__,
         summary=_summarize_log(log.df),
@@ -131,9 +131,12 @@ def estimate_naive(req: EstimateRequest) -> dict[str, Any]:
     sim = MarketplaceSimulator(cfg)
     log = sim.simulate(design="ab_random")
     res = naive_ab_ate(log.df, outcome="revenue")
-    return {**res.as_dict(), "true_ate": float(log.true_ate_revenue),
-            "bias": float(res.bias_vs(log.true_ate_revenue)),
-            "bias_pct": float(res.bias_pct(log.true_ate_revenue))}
+    return {
+        **res.as_dict(),
+        "true_ate": float(log.true_ate_revenue),
+        "bias": float(res.bias_vs(log.true_ate_revenue)),
+        "bias_pct": float(res.bias_pct(log.true_ate_revenue)),
+    }
 
 
 @app.post("/v1/estimate/switchback", tags=["estimation"])
@@ -142,9 +145,12 @@ def estimate_switchback(req: EstimateRequest) -> dict[str, Any]:
     sim = MarketplaceSimulator(cfg)
     log = sim.simulate(design="switchback")
     res = switchback_ate(log.df, outcome="revenue", block_hours=cfg.switchback_block_hours)
-    return {**res.as_dict(), "true_ate": float(log.true_ate_revenue),
-            "bias": float(res.bias_vs(log.true_ate_revenue)),
-            "bias_pct": float(res.bias_pct(log.true_ate_revenue))}
+    return {
+        **res.as_dict(),
+        "true_ate": float(log.true_ate_revenue),
+        "bias": float(res.bias_vs(log.true_ate_revenue)),
+        "bias_pct": float(res.bias_pct(log.true_ate_revenue)),
+    }
 
 
 @app.post("/v1/compare", response_model=CompareResponse, tags=["estimation"])

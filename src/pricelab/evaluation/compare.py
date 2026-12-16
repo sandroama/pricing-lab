@@ -27,13 +27,15 @@ class EstimatorComparison:
     def as_rows(self) -> list[dict[str, float | int | str | bool]]:
         rows = []
         for r in self.results:
-            rows.append({
-                **r.as_dict(),
-                "true_ate": float(self.true_ate),
-                "bias": float(r.bias_vs(self.true_ate)),
-                "bias_pct": float(r.bias_pct(self.true_ate)),
-                "covers_truth": bool(r.ci95[0] <= self.true_ate <= r.ci95[1]),
-            })
+            rows.append(
+                {
+                    **r.as_dict(),
+                    "true_ate": float(self.true_ate),
+                    "bias": float(r.bias_vs(self.true_ate)),
+                    "bias_pct": float(r.bias_pct(self.true_ate)),
+                    "covers_truth": bool(r.ci95[0] <= self.true_ate <= r.ci95[1]),
+                }
+            )
         return rows
 
     def headline(self) -> str:

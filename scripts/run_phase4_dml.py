@@ -112,36 +112,48 @@ def main() -> int:
     mean_truth = float(np.mean([r["true_mean_elasticity"] for r in replicates]))
     md = [
         "# Phase 4 — Double ML for continuous-price elasticity (RQ-P4)\n",
-        f"**Synthetic** continuous-price DGP, price confounded by zone × hour-of-day "
-        f"(the platform charges more when demand is high). {N_REPLICATES} replicates, "
-        f"independent seeds (elasticities redrawn per seed; mean truth ≈ {mean_truth:.2f}), "
-        f"{N_ZONES} zones × {N_TIME_BUCKETS} hourly buckets = "
-        f"{N_ZONES * N_TIME_BUCKETS} rows per replicate. "
-        "No spillover / capacity cap in this variant — Phase 4 isolates *confounding* "
-        "bias (Phases 1–3 covered interference).\n",
+        (
+            f"**Synthetic** continuous-price DGP, price confounded by zone × hour-of-day "
+            f"(the platform charges more when demand is high). {N_REPLICATES} replicates, "
+            f"independent seeds (elasticities redrawn per seed; mean truth ≈ {mean_truth:.2f}), "
+            f"{N_ZONES} zones × {N_TIME_BUCKETS} hourly buckets = "
+            f"{N_ZONES * N_TIME_BUCKETS} rows per replicate. "
+            "No spillover / capacity cap in this variant — Phase 4 isolates *confounding* "
+            "bias (Phases 1–3 covered interference).\n"
+        ),
         "| Estimator | Mean bias | RMSE | 95% t-CI on bias |",
         "|---|---:|---:|---:|",
-        f"| Naive OLS (log-log, no controls) | {ols_s['mean_bias']:+.3f} | {ols_s['rmse']:.3f} | "
-        f"[{ols_s['bias_ci95_low']:+.3f}, {ols_s['bias_ci95_high']:+.3f}] |",
-        f"| LinearDML (EconML, hour+zone controls) | {dml_s['mean_bias']:+.3f} | {dml_s['rmse']:.3f} | "
-        f"[{dml_s['bias_ci95_low']:+.3f}, {dml_s['bias_ci95_high']:+.3f}] |",
+        (
+            f"| Naive OLS (log-log, no controls) | {ols_s['mean_bias']:+.3f} | {ols_s['rmse']:.3f} | "
+            f"[{ols_s['bias_ci95_low']:+.3f}, {ols_s['bias_ci95_high']:+.3f}] |"
+        ),
+        (
+            f"| LinearDML (EconML, hour+zone controls) | {dml_s['mean_bias']:+.3f} | {dml_s['rmse']:.3f} | "
+            f"[{dml_s['bias_ci95_low']:+.3f}, {dml_s['bias_ci95_high']:+.3f}] |"
+        ),
         "",
         "## Verdict — measured",
         "",
-        f"Naive OLS doesn't just miss the elasticity — it got the **sign wrong in "
-        f"{sign_flips}/{N_REPLICATES} replicates** (estimated demand sloping *upward* in "
-        "price), because the pricing policy raises prices exactly when demand is high. "
-        f"Cross-fitted DML with hour + zone controls recovers the truth with mean bias "
-        f"{dml_s['mean_bias']:+.3f} and RMSE {dml_s['rmse']:.3f} (elasticity units, "
-        f"truth ≈ {mean_truth:.2f}).",
+        (
+            f"Naive OLS doesn't just miss the elasticity — it got the **sign wrong in "
+            f"{sign_flips}/{N_REPLICATES} replicates** (estimated demand sloping *upward* in "
+            "price), because the pricing policy raises prices exactly when demand is high. "
+            f"Cross-fitted DML with hour + zone controls recovers the truth with mean bias "
+            f"{dml_s['mean_bias']:+.3f} and RMSE {dml_s['rmse']:.3f} (elasticity units, "
+            f"truth ≈ {mean_truth:.2f})."
+        ),
         "",
-        "Honest caveats: linear nuisance models are *correctly specified* for this DGP "
-        "(additive in hour/zone dummies) — real data won't be that kind. Random-forest "
-        "nuisances were tried first and attenuated the estimate on this small n; that "
-        "trade-off is noted in `estimators/dml.py`.",
+        (
+            "Honest caveats: linear nuisance models are *correctly specified* for this DGP "
+            "(additive in hour/zone dummies) — real data won't be that kind. Random-forest "
+            "nuisances were tried first and attenuated the estimate on this small n; that "
+            "trade-off is noted in `estimators/dml.py`."
+        ),
         "",
-        "Per-replicate raw estimates: [`phase4_dml.json`](phase4_dml.json). "
-        "Regenerate: `make phase4` (CPU, deterministic, seconds).",
+        (
+            "Per-replicate raw estimates: [`phase4_dml.json`](phase4_dml.json). "
+            "Regenerate: `make phase4` (CPU, deterministic, seconds)."
+        ),
     ]
     (RESULTS / "phase4_dml.md").write_text("\n".join(md) + "\n")
 

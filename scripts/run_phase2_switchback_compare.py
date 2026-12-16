@@ -24,7 +24,7 @@ def main() -> int:
     for s in SPILLOVER_GRID:
         cfg = MarketplaceConfig(
             n_zones=8,
-            n_time_buckets=24 * 28,         # 4 weeks → 28 switchback blocks
+            n_time_buckets=24 * 28,  # 4 weeks → 28 switchback blocks
             spillover_strength=s,
             seed=42,
         )

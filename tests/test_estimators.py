@@ -17,7 +17,6 @@ from pricelab.evaluation.compare import (
 )
 from pricelab.simulation.marketplace import MarketplaceConfig
 
-
 # ── unit tests on synthetic toy data ────────────────────────────────────────
 
 
